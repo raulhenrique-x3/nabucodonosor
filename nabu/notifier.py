@@ -96,11 +96,13 @@ def send_first_reading(current, when) -> bool:
 def send_offer_alert(*, model, size, price, chat_title, link) -> bool:
     product = "LG "
     product += f"{model or (size + '\"' if size else 'TV')}"
+    watched = (f"\n🎯 <b>Modelo monitorado ({config.MELI_MODEL})!</b>"
+               if model == config.MELI_MODEL else "")
     return send(
         f"<b>Nabucodonosor | Nova oferta de TV LG</b>\n\n"
         f"• Produto: <b>{product}</b>\n"
         f"• Preço anunciado: {brl(price) if price else '—'}\n"
         f"• Origem: {chat_title or '—'}\n"
-        f"• Identificação: Oferta de televisão LG.\n"
+        f"• Identificação: Oferta de televisão LG.{watched}\n"
         + (f'\n<a href="{link}">Ver mensagem original</a>' if link else "")
     )

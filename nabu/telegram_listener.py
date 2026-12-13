@@ -21,6 +21,14 @@ def _message_link(chat, message) -> str | None:
     return None
 
 
+def is_watched_chat(chat) -> bool:
+    """Grupos e canais; conversas privadas (usuários/bots) são ignoradas.
+
+    Bot = types.User com bot=True no Telethon — checar só types.User cobre ambos.
+    """
+    return chat is not None and not isinstance(chat, types.User)
+
+
 class TelegramListener:
     def __init__(self):
         self.client = TelegramClient(
@@ -55,7 +63,7 @@ class TelegramListener:
     async def on_message(self, event) -> None:
         try:
             chat = await event.get_chat()
-            if isinstance(chat, (types.User, types.Bot)) or chat is None:
+            if not is_watched_chat(chat):
                 return
             msg = event.message
             text = msg.raw_text or ""

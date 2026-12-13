@@ -33,6 +33,12 @@ def _utcnow() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
 
+def _local_now() -> str:
+    # Histórico de preços é gravado no horário local: day_low compara com a data local
+    from zoneinfo import ZoneInfo
+    return datetime.now(ZoneInfo("America/Sao_Paulo")).isoformat(timespec="seconds")
+
+
 @contextmanager
 def _conn(path: str | None = None):
     con = sqlite3.connect(path or config.STORAGE_PATH, timeout=30)
@@ -66,8 +72,19 @@ def record_price(item_id: str, status: str, price=None, original=None, note=None
         con.execute(
             "INSERT INTO price_history(item_id, checked_at, status, price, original_price,"
             " note, error) VALUES (?,?,?,?,?,?,?)",
-            (item_id, _utcnow(), status, price, original, note, error),
+            (item_id, _local_now(), status, price, original, note, error),
         )
+
+
+def offers_count(day: str | None = None, path: str | None = None) -> int:
+    """Total de ofertas (ou as detectadas em um dia, filtro por data UTC)."""
+    q = "SELECT COUNT(*) FROM offers"
+    args: tuple = ()
+    if day:
+        q += " WHERE substr(detected_at,1,10)=?"
+        args = (day,)
+    with _conn(path) as con:
+        return con.execute(q, args).fetchone()[0]
 
 
 def last_price(item_id: str, path: str | None = None):
